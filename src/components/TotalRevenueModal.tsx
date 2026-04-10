@@ -9,7 +9,11 @@ interface TotalRevenueModalProps {
 }
 
 const TotalRevenueModal: React.FC<TotalRevenueModalProps> = ({ sheepData, totalRevenue, onClose }) => {
-  const [timeFilter, setTimeFilter] = useState<'semua' | 'hari_ini' | 'pekan_ini' | 'bulan_ini'>('semua');
+  const [timeFilter, setTimeFilter] = useState<'hari_ini' | 'pekan_ini' | 'bulan_ini' | 'pilih_bulan'>('bulan_ini');
+  const [selectedMonth, setSelectedMonth] = useState<string>(() => {
+    const today = new Date();
+    return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+  });
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('id-ID', {
@@ -20,7 +24,6 @@ const TotalRevenueModal: React.FC<TotalRevenueModalProps> = ({ sheepData, totalR
   };
 
   const isDateInRange = (dateString: string | null, filter: string) => {
-    if (filter === 'semua') return true;
     if (!dateString) return false;
     
     const date = new Date(dateString);
@@ -49,6 +52,12 @@ const TotalRevenueModal: React.FC<TotalRevenueModalProps> = ({ sheepData, totalR
     if (filter === 'bulan_ini') {
       return date.getMonth() === today.getMonth() &&
              date.getFullYear() === today.getFullYear();
+    }
+    
+    if (filter === 'pilih_bulan') {
+      const [year, month] = selectedMonth.split('-');
+      return date.getMonth() === parseInt(month) - 1 &&
+             date.getFullYear() === parseInt(year);
     }
     
     return true;
@@ -81,7 +90,7 @@ const TotalRevenueModal: React.FC<TotalRevenueModalProps> = ({ sheepData, totalR
         <div className="p-6">
           {/* Time Filter */}
           <div className="flex gap-1 mb-5 bg-gray-100 p-1 rounded-xl">
-            {(['semua', 'hari_ini', 'pekan_ini', 'bulan_ini'] as const).map((filter) => (
+            {(['hari_ini', 'pekan_ini', 'bulan_ini', 'pilih_bulan'] as const).map((filter) => (
               <button
                 key={filter}
                 onClick={() => setTimeFilter(filter)}
@@ -91,20 +100,31 @@ const TotalRevenueModal: React.FC<TotalRevenueModalProps> = ({ sheepData, totalR
                     : 'text-gray-500 hover:text-gray-700'
                 }`}
               >
-                {filter === 'semua' && 'Semua'}
                 {filter === 'hari_ini' && 'Hari Ini'}
                 {filter === 'pekan_ini' && 'Pekan Ini'}
                 {filter === 'bulan_ini' && 'Bulan Ini'}
+                {filter === 'pilih_bulan' && 'Pilih Bulan'}
               </button>
             ))}
           </div>
 
+          {timeFilter === 'pilih_bulan' && (
+            <div className="mb-5 flex justify-center">
+              <input 
+                type="month" 
+                value={selectedMonth} 
+                onChange={(e) => setSelectedMonth(e.target.value)}
+                className="px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+              />
+            </div>
+          )}
+
           {/* Hero Revenue Card */}
           <div className="text-center mb-6 p-6 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-2xl shadow-lg shadow-emerald-200 text-white transform hover:scale-[1.02] transition-transform">
             <p className="text-emerald-50 text-sm font-medium mb-1 opacity-90">
-              {timeFilter === 'semua' ? 'Total Penjualan' : 
-               timeFilter === 'hari_ini' ? 'Penjualan Hari Ini' : 
+              {timeFilter === 'hari_ini' ? 'Penjualan Hari Ini' : 
                timeFilter === 'pekan_ini' ? 'Penjualan Pekan Ini' : 
+               timeFilter === 'pilih_bulan' ? `Penjualan ${new Date(selectedMonth + '-01').toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })}` :
                'Penjualan Bulan Ini'}
             </p>
             <div className="text-3xl font-extrabold tracking-tight">
