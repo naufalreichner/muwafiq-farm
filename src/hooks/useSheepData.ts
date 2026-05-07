@@ -119,6 +119,18 @@ export const useSheepData = () => {
     }
   }, []);
 
+  // Delete all data
+  const deleteAllData = useCallback(async () => {
+    try {
+      await SupabaseSheepService.deleteAllData();
+      setSheepData([]);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Gagal menghapus semua data';
+      setError(message);
+      throw new Error(message);
+    }
+  }, []);
+
   // Import data
   const importData = useCallback(async (jsonData: string) => {
     try {
@@ -127,6 +139,19 @@ export const useSheepData = () => {
       setSheepData(newData);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Gagal import data';
+      setError(message);
+      throw new Error(message);
+    }
+  }, []);
+
+  // Import Excel data
+  const importExcelData = useCallback(async (data: Omit<Sheep, 'id'>[]) => {
+    try {
+      await SupabaseSheepService.importExcelData(data);
+      const newData = await SupabaseSheepService.getAllSheep();
+      setSheepData(newData);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Gagal import data Excel';
       setError(message);
       throw new Error(message);
     }
@@ -176,7 +201,9 @@ export const useSheepData = () => {
     updateSaleStatus,
     generateDummyData,
     deleteDummyData,
+    deleteAllData,
     importData,
+    importExcelData,
     exportData,
     getStatistics,
     clearError

@@ -34,6 +34,62 @@ export const exportToExcel = (sheepData: Sheep[]) => {
   XLSX.writeFile(workbook, `Laporan_Muwafiq_Farm_${dateStr}.xlsx`);
 };
 
+export const parseExcelData = async (file: File): Promise<Omit<Sheep, 'id'>[]> => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const data = e.target?.result;
+        const workbook = XLSX.read(data, { type: 'array' });
+        const firstSheetName = workbook.SheetNames[0];
+        const worksheet = workbook.Sheets[firstSheetName];
+        
+        const jsonData = XLSX.utils.sheet_to_json(worksheet) as any[];
+        
+        const parsedSheepData: Omit<Sheep, 'id'>[] = jsonData.map(row => {
+          // Parse date if it's not '-'
+          let parsedDate = null;
+          if (row['Tanggal Beli'] && row['Tanggal Beli'] !== '-') {
+            // Try to parse 'DD/MM/YYYY' or fallback
+            const parts = String(row['Tanggal Beli']).split('/');
+            if (parts.length === 3) {
+              parsedDate = `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+            } else {
+              // Try standard parse
+              const d = new Date(row['Tanggal Beli']);
+              if (!isNaN(d.getTime())) {
+                parsedDate = d.toISOString().split('T')[0];
+              }
+            }
+          }
+
+          return {
+            name: String(row['Nama'] || ''),
+            nomorKalung: String(row['No Kalung'] || ''),
+            bobot: Number(row['Bobot (kg)'] || 0),
+            kandang: Number(row['Kandang'] || 1),
+            jenisKelamin: (row['Jenis Kelamin'] === 'Jantan' ? 'Jantan' : 'Betina') as 'Betina' | 'Jantan',
+            harga: Number(row['Harga Jual'] || 0),
+            statusPembelian: (row['Status Pembelian'] === 'Sudah Terjual' ? 'Sudah Terjual' : 'Belum Terjual') as 'Belum Terjual' | 'Sudah Terjual',
+            pembeli: row['Pembeli'] === '-' ? '' : String(row['Pembeli'] || ''),
+            tanggalBeli: parsedDate,
+            nomorWhatsApp: row['No WhatsApp'] === '-' ? '' : String(row['No WhatsApp'] || ''),
+            alamatPengiriman: row['Alamat Pengiriman'] === '-' ? '' : String(row['Alamat Pengiriman'] || ''),
+            statusPengiriman: row['Status Pengiriman'] === '-' ? undefined : (row['Status Pengiriman'] as 'Belum Dikirim' | 'Dalam Perjalanan' | 'Sudah Diterima' | undefined),
+            catatanPengiriman: row['Catatan Pengiriman'] === '-' ? '' : String(row['Catatan Pengiriman'] || '')
+          };
+        });
+        
+        resolve(parsedSheepData);
+      } catch (err) {
+        reject(new Error('Gagal memproses file Excel'));
+      }
+    };
+    reader.onerror = () => reject(new Error('Gagal membaca file'));
+    reader.readAsArrayBuffer(file);
+  });
+};
+
 export const generateKuitansiPDF = (sheep: Sheep) => {
   const processPDF = (logoImg?: HTMLImageElement) => {
     // Use a 16:9 landscape format (256mm x 144mm)

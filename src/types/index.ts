@@ -36,7 +36,7 @@ export interface PhotoState {
 }
 
 export interface ConfirmAction {
-  type: 'delete' | 'generate' | 'deleteDummy';
+  type: 'delete' | 'generate' | 'deleteDummy' | 'deleteAll';
   id?: number;
   title: string;
   message: string;

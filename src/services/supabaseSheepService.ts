@@ -248,6 +248,25 @@ export class SupabaseSheepService {
   }
 
   /**
+   * Delete all data from Supabase
+   */
+  static async deleteAllData(): Promise<void> {
+    try {
+      const { error } = await supabase
+        .from('sheep')
+        .delete()
+        .neq('id', 0); // Delete all records
+
+      if (error) {
+        throw new Error(`Database error: ${error.message}`);
+      }
+    } catch (error) {
+      console.error('Error deleting all data:', error);
+      throw new Error('Gagal menghapus semua data dari server');
+    }
+  }
+
+  /**
    * Export data for backup
    */
   static async exportData(): Promise<string> {
@@ -298,6 +317,43 @@ export class SupabaseSheepService {
         throw new Error('File JSON tidak valid');
       }
       console.error('Error importing data:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Import data from Excel (replace all data)
+   */
+  static async importExcelData(data: Omit<Sheep, 'id'>[]): Promise<void> {
+    try {
+      if (!Array.isArray(data)) {
+        throw new Error('Format data tidak valid');
+      }
+
+      // Delete all existing data
+      const { error: deleteError } = await supabase
+        .from('sheep')
+        .delete()
+        .neq('id', 0); // Delete all records
+
+      if (deleteError) {
+        throw new Error(`Database error: ${deleteError.message}`);
+      }
+
+      // Insert new data
+      if (data.length > 0) {
+        const transformedData = data.map((sheep) => this.transformToRow(sheep));
+        
+        const { error: insertError } = await supabase
+          .from('sheep')
+          .insert(transformedData);
+
+        if (insertError) {
+          throw new Error(`Database error: ${insertError.message}`);
+        }
+      }
+    } catch (error) {
+      console.error('Error importing excel data:', error);
       throw error;
     }
   }

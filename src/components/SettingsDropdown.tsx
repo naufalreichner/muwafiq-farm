@@ -1,24 +1,24 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Settings, Download, Upload, Database, Trash2, FileSpreadsheet } from 'lucide-react';
+import { Settings, Upload, Database, Trash2, FileSpreadsheet } from 'lucide-react';
 
 interface SettingsDropdownProps {
-  onBackupData: () => void;
-  onRestoreData: (file: File) => void;
   onGenerateDummy: () => void;
   onDeleteDummy: () => void;
+  onDeleteAllData: () => void;
   onExportExcelData: () => void;
+  onUploadExcelData: (file: File) => void;
 }
 
 const SettingsDropdown: React.FC<SettingsDropdownProps> = ({
-  onBackupData,
-  onRestoreData,
   onGenerateDummy,
   onDeleteDummy,
-  onExportExcelData
+  onDeleteAllData,
+  onExportExcelData,
+  onUploadExcelData
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const excelInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -31,15 +31,10 @@ const SettingsDropdown: React.FC<SettingsDropdownProps> = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const handleRestoreClick = () => {
-    fileInputRef.current?.click();
-    setIsOpen(false);
-  };
-
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleExcelFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
-      onRestoreData(file);
+      onUploadExcelData(file);
     }
     // Reset input value
     event.target.value = '';
@@ -56,19 +51,13 @@ const SettingsDropdown: React.FC<SettingsDropdownProps> = ({
       className: 'text-emerald-700 hover:bg-emerald-50'
     },
     {
-      icon: Download,
-      label: 'Backup Data',
+      icon: Upload,
+      label: 'Upload Excel',
       onClick: () => {
-        onBackupData();
+        excelInputRef.current?.click();
         setIsOpen(false);
       },
-      className: 'text-gray-700 hover:bg-gray-50'
-    },
-    {
-      icon: Upload,
-      label: 'Restore Data',
-      onClick: handleRestoreClick,
-      className: 'text-gray-700 hover:bg-gray-50'
+      className: 'text-emerald-700 hover:bg-emerald-50'
     },
     {
       icon: Database,
@@ -84,6 +73,15 @@ const SettingsDropdown: React.FC<SettingsDropdownProps> = ({
       label: 'Hapus Data Dummy',
       onClick: () => {
         onDeleteDummy();
+        setIsOpen(false);
+      },
+      className: 'text-red-600 hover:bg-red-50'
+    },
+    {
+      icon: Trash2,
+      label: 'Hapus Semua Data / Reset',
+      onClick: () => {
+        onDeleteAllData();
         setIsOpen(false);
       },
       className: 'text-red-600 hover:bg-red-50'
@@ -115,12 +113,12 @@ const SettingsDropdown: React.FC<SettingsDropdownProps> = ({
         </div>
       )}
 
-      {/* Hidden file input for restore functionality */}
+      {/* Hidden file input for excel upload functionality */}
       <input
-        ref={fileInputRef}
+        ref={excelInputRef}
         type="file"
-        accept=".json"
-        onChange={handleFileChange}
+        accept=".xlsx,.xls"
+        onChange={handleExcelFileChange}
         className="hidden"
       />
     </div>
